@@ -137,6 +137,30 @@ body.michi .col,body.michi #countBtn,body.michi #modeSeg{display:none}
 body.naka #naka{display:block}
 body.naka .col,body.naka #countBtn{display:none}
 
+/* かぞえる */
+#kz{position:absolute;inset:0;display:none}
+body.kz #kz{display:block}
+body.kz .col,body.kz #countBtn,body.kz #modeSeg{display:none}
+#kz .ch{position:absolute;cursor:pointer;transition:filter .35s,opacity .35s}
+#kz .ch .rot{position:absolute;inset:0;filter:drop-shadow(0 5px 4px rgba(40,60,90,.25))}
+#kz .ch .rot svg{width:100%;height:100%;display:block}
+#kz .ch .bob{position:absolute;inset:0;transition:transform .12s ease}
+#kz .ch.press .bob{transform:scale(.82,.78) translateY(8%)}
+#kz .ch.hop .bob{animation:kzhop .45s cubic-bezier(.2,1.6,.4,1)}
+@keyframes kzhop{0%{transform:scale(.82,.78)}40%{transform:translateY(-22%) scale(1.12)}100%{transform:none}}
+#kz .ch.done{pointer-events:none}
+#kz .ch .rot{transition:filter .35s,opacity .35s}
+#kz .ch.done .rot{filter:grayscale(1);opacity:.35}
+#kz .ch .num{position:absolute;right:-6%;top:-6%;width:44%;height:44%;border-radius:50%;background:#fff;color:#ff595e;
+  display:grid;place-items:center;font-size:calc(var(--s) * .3);box-shadow:0 3px 0 rgba(40,60,90,.2);opacity:0;transform:scale(.3);transition:all .3s cubic-bezier(.2,1.6,.4,1)}
+#kz .ch.done .num{opacity:1;transform:none}
+#kz .pop{position:absolute;pointer-events:none;font-size:var(--fs);color:#ff595e;z-index:20;
+  text-shadow:4px 4px 0 #fff,-4px 4px 0 #fff,4px -4px 0 #fff,-4px -4px 0 #fff;animation:kzpop .9s ease-out forwards}
+@keyframes kzpop{0%{transform:translate(-50%,-30%) scale(.4);opacity:0}25%{transform:translate(-50%,-90%) scale(1.15);opacity:1}100%{transform:translate(-50%,-160%) scale(1);opacity:0}}
+#kz .total{position:absolute;left:50%;top:72%;transform:translate(-50%,-50%);z-index:25;pointer-events:none;
+  font-size:clamp(90px,26vw,220px);color:#ff924c;text-shadow:6px 6px 0 #fff,-6px 6px 0 #fff,6px -6px 0 #fff,-6px -6px 0 #fff,0 12px 0 rgba(40,60,90,.15);
+  animation:sppop .6s cubic-bezier(.2,1.6,.4,1) both}
+
 /* すべりだい */
 #sl{position:absolute;inset:0;display:none}
 body.sl #sl{display:block}
@@ -355,7 +379,7 @@ body.naka #lines{z-index:1}
   #gameSeg{display:flex;flex-wrap:nowrap;justify-content:flex-start;width:100%;overflow-x:auto;overscroll-behavior-x:contain;touch-action:pan-x;scrollbar-width:none;-webkit-overflow-scrolling:touch;mask-image:linear-gradient(90deg,transparent 0,#000 14px,#000 calc(100% - 14px),transparent 100%)}
   #gameSeg::-webkit-scrollbar{display:none}
   #gameSeg button{flex:0 0 auto}
-  #gameSeg button[data-g="fuku"],#gameSeg button[data-g="sl"]{letter-spacing:-.05em}   /* スマホは 4つずつ2だん */
+  #gameSeg button[data-g="fuku"],#gameSeg button[data-g="sl"],#gameSeg button[data-g="kz"]{letter-spacing:-.05em}   /* スマホは 4つずつ2だん */
   #gameSeg button{font-size:12px;padding:5px 4px}
   #gameSeg sup{font-size:7px;margin-left:0}
   .seg sup{font-size:7px;margin-left:1px}
@@ -519,7 +543,7 @@ body.naka #lines{z-index:1}
 </div>
 
 <div id="dino" aria-hidden="true"></div>
-<div id="board"><div class="col left" id="leftCol"></div><div class="col right" id="rightCol"></div><svg id="road"></svg><div id="naka"></div><div id="oku"></div><div id="pz"></div><div id="kt"></div><div id="nuri"></div><div id="tet"></div><div id="fuku"></div><div id="sl"></div></div>
+<div id="board"><div class="col left" id="leftCol"></div><div class="col right" id="rightCol"></div><svg id="road"></svg><div id="naka"></div><div id="oku"></div><div id="pz"></div><div id="kt"></div><div id="nuri"></div><div id="tet"></div><div id="fuku"></div><div id="sl"></div><div id="kz"></div></div>
 <svg id="lines"><g id="linesG"></g></svg>
 
 <div id="top">
@@ -535,6 +559,7 @@ body.naka #lines{z-index:1}
     <button type="button" data-g="tet">ブロック</button>
     <button type="button" data-g="fuku">ふくわらい</button>
     <button type="button" data-g="sl">すべりだい</button>
+    <button type="button" data-g="kz">かぞえる</button>
   </div>
   <div class="seg" id="kumiSeg">
     <button type="button" data-k="mix">まぜこぜ</button>
@@ -795,9 +820,9 @@ const board=$('#board'), leftCol=$('#leftCol'), rightCol=$('#rightCol'), linesG=
 function load(k,d){try{const v=localStorage.getItem('senmusubi_'+k);return v==null?d:JSON.parse(v)}catch(e){return d}}
 function save(k,v){try{localStorage.setItem('senmusubi_'+k,JSON.stringify(v))}catch(e){}}
 let pairCount=load('n',3), soundOn=load('snd',true), voiceOn=load('voice',true), mode=load('mode','e'), game=load('game',null),
-    clears={kazu:load('kazuN',0),abc:load('abcN',0),naka:load('nakaN',0),oku:load('okuN',0),pz:load('pzN',0),robo:load('roboN',0),kt:load('ktN',0),nuri:load('nuriN',0),tet:load('tetN',0),fuku:load('fukuN',0),sl:load('slN',0)};
+    clears={kazu:load('kazuN',0),abc:load('abcN',0),naka:load('nakaN',0),oku:load('okuN',0),pz:load('pzN',0),robo:load('roboN',0),kt:load('ktN',0),nuri:load('nuriN',0),tet:load('tetN',0),fuku:load('fukuN',0),sl:load('slN',0),kz:load('kzN',0)};
 if(mode==='michi'){game=game||'michi';mode='e'}
-if(!['yoko','naka','michi','oku','pz','robo','kt','nuri','tet','fuku','sl'].includes(game)) game='yoko';
+if(!['yoko','naka','michi','oku','pz','robo','kt','nuri','tet','fuku','sl','kz'].includes(game)) game='yoko';
 if(!MODES[mode]) mode='e';
 const stars=n=>'<sup>★'+n+'</sup>';   // レベル表示（★2 のように短く）
 function fitBoard(){board.style.top=($('#top').getBoundingClientRect().bottom+8)+'px'}
@@ -954,6 +979,7 @@ function sizeCards(){
   if(game==='tet'){tetLayout();return}
   if(game==='fuku'){fukuLayout();return}
   if(game==='sl'){slLayout();return}
+  if(game==='kz'){kzLayout();return}
   if(game==='michi'){ if(R && !md && !R.done && (Math.abs(w-R.W)>40||Math.abs(h-R.H)>40)) setupRoad(); return; }
   const s=Math.max(60,Math.min(h/pairCount-20,w*.27,190));
   document.documentElement.style.setProperty('--cardsize',s+'px');
@@ -974,6 +1000,7 @@ function updateTop(){
   $('#gameSeg [data-g="tet"]').innerHTML='ブロック'+stars(tetLevel());
   $('#gameSeg [data-g="fuku"]').innerHTML='ふくわらい'+stars(fukuLevel());
   $('#gameSeg [data-g="sl"]').innerHTML='すべりだい'+stars(slLevel());
+  $('#gameSeg [data-g="kz"]').innerHTML='かぞえる'+stars(kzLevel());
   $('#modeSeg [data-m="kazu"]').innerHTML='123'+(game==='yoko'?stars(level('kazu')):'');
   $('#modeSeg [data-m="abc"]').innerHTML='ABC'+(game==='yoko'?stars(level('abc')):'');
   $('#countBtn').textContent='ペア '+pairCount;
@@ -994,6 +1021,7 @@ function newRound(){
   document.body.classList.toggle('tet',game==='tet');
   document.body.classList.toggle('fuku',game==='fuku');
   document.body.classList.toggle('sl',game==='sl');
+  document.body.classList.toggle('kz',game==='kz');
   nakaEl.innerHTML=''; NK=null; okuEl.innerHTML=''; OK=null; od=null;
   pzEl.innerHTML=''; pzEl.classList.remove('whole'); PZ=null; pd=null;
   ktStop(); ktEl.innerHTML=''; KT=null; kd=null;
@@ -1001,6 +1029,12 @@ function newRound(){
   tetEl.innerHTML=''; TT=null; td=null;
   fukuEl.innerHTML=''; fukuEl.className=''; FK=null; fd=null;
   slStop(); slEl.innerHTML=''; SL=null; sd=null;
+  clearTimeout(kzT); kzEl.innerHTML=''; KZ=null; kzp=null;
+  if(game==='kz'){
+    leftCol.innerHTML=''; rightCol.innerHTML=''; roadSvg.innerHTML=''; R=null;
+    dinoEl.className=''; dinoEl.innerHTML='';     // かぞえるは、つぎつぎ続けて遊ぶ（恐竜は出さない）
+    updateTop(); kzRound(); return;
+  }
   if(game==='sl'){
     leftCol.innerHTML=''; rightCol.innerHTML=''; roadSvg.innerHTML=''; R=null;
     dinoEl.className='hint'; dinoEl.innerHTML=dino.svg; dinoEl.style.setProperty('--p','.06');
@@ -1082,6 +1116,7 @@ board.addEventListener('pointerdown',e=>{
   if(game==='tet'){tetDown(e);return}
   if(game==='fuku'){fukuDown(e);return}
   if(game==='sl'){slDown(e);return}
+  if(game==='kz'){kzDown(e);return}
   const card=e.target.closest('.card');
   if(!card||card.classList.contains('done')||drag||won) return;
   e.preventDefault(); ac(); tick();
@@ -1098,6 +1133,7 @@ window.addEventListener('pointermove',e=>{
   if(td){tetMove(e);return}
   if(fd){fukuMove(e);return}
   if(sd){slMove(e);return}
+  if(kzp){kzMove(e);return}
   if(!drag||e.pointerId!==drag.id) return;
   setLine(drag.g,drag.p,{x:e.clientX,y:e.clientY});
   const t=findTarget(e.clientX,e.clientY,drag.card.dataset.side);
@@ -1113,6 +1149,7 @@ function endDrag(e){
   if(td){tetUp(e);return}
   if(fd){fukuUp(e);return}
   if(sd){slUp(e);return}
+  if(kzp){kzUp(e);return}
   if(!drag||e.pointerId!==drag.id) return;
   const {card,g}=drag; drag=null; clearHover(); card.classList.remove('active');
   const t=e.type==='pointerup'?findTarget(e.clientX,e.clientY,card.dataset.side):null;
@@ -2435,6 +2472,81 @@ function slUp(e){
   setTimeout(()=>it.el.classList.remove('back'),380);
 }
 
+/* ===== かぞえる（同じキャラを、タップして かぞえる） ===== */
+const kzEl=$('#kz');
+/* ★1: 3〜4こ / ★2: 4〜5こ / ★3: 5〜7こ / ★4: 6〜9こ。キャラは同じ絵で、向きだけ回転（公文式と同じ形）
+   数字は「その★になるのに必要なクリア回数」 */
+const KZ_LV=[0,6,14,24], KZ_N={1:[3,4],2:[4,5],3:[5,7],4:[6,9]};
+const KAZU_YOMI=['いち','に','さん','よん','ご','ろく','なな','はち','きゅう','じゅう'];
+function kzLevel(){let lv=1;KZ_LV.forEach((v,i)=>{if(clears.kz>=v)lv=i+1});return lv}
+let KZ=null, kzp=null, kzT=0, kzBag=[];
+function kzRound(){
+  const lv=kzLevel(), [a,b]=KZ_N[lv], n=a+Math.floor(Math.random()*(b-a+1));
+  if(!kzBag.length) kzBag=shuffle(ITEMS.map(it=>({svg:it.svg,n:it.n})).concat(CP_CHARS.map(c=>({svg:c.svg,n:c.n}))));
+  const pic=kzBag.shift();
+  KZ={lv,n,pic,count:0,chars:[]};
+  for(let i=0;i<n;i++){
+    const el=document.createElement('div'); el.className='ch';
+    el.innerHTML=`<div class="bob"><div class="rot" style="transform:rotate(${Math.floor(Math.random()*360)}deg)">${pic.svg}</div><div class="num"></div></div>`;
+    kzEl.appendChild(el); KZ.chars.push({el,done:false});
+  }
+  kzLayout(true);
+}
+function kzLayout(fresh){
+  if(!KZ) return;
+  const W=board.clientWidth, H=board.clientHeight, n=KZ.n;
+  // ばらばらに置く（マス目にわけて、マスの中で少しずらす → 重ならない）
+  if(fresh||!KZ.cells){
+    let best={c:1,r:n,s:0};
+    for(let c=1;c<=n;c++){const r=Math.ceil(n/c),s=Math.min(W/c,H/r);if(s>best.s)best={c,r,s}}
+    let cells=[]; for(let r=0;r<best.r;r++)for(let c=0;c<best.c;c++)cells.push([c,r]);
+    cells=shuffle(cells).slice(0,n);
+    KZ.grid=best; KZ.cells=cells.map(([c,r])=>[c,r,Math.random()*.36-.18,Math.random()*.36-.18]);
+  }
+  const g=KZ.grid, cw=W/g.c, rh=H/g.r, s=Math.min(cw,rh)*.62;
+  KZ.chars.forEach((ch,i)=>{
+    const [c,r,jx,jy]=KZ.cells[i], x=cw*(c+.5+jx*(1-s/cw)), y=rh*(r+.5+jy*(1-s/rh));
+    Object.assign(ch.el.style,{left:x-s/2+'px',top:y-s/2+'px',width:s+'px',height:s+'px'});
+    ch.el.style.setProperty('--s',s+'px'); ch.x=x; ch.y=y; ch.s=s;
+  });
+}
+function kzDown(e){
+  const el=e.target.closest('#kz .ch'); if(!KZ||!el||won||kzp) return;
+  const ch=KZ.chars.find(q=>q.el===el); if(!ch||ch.done) return;
+  e.preventDefault(); ac();
+  kzp={ch,id:e.pointerId}; el.classList.remove('hop'); el.classList.add('press');   // おすと むにゅっ
+  tone(330,0,.08,'sine',.12,260);
+}
+function kzMove(e){}
+function kzUp(e){
+  if(e.pointerId!==kzp.id) return;
+  const ch=kzp.ch; kzp=null; ch.el.classList.remove('press');
+  // はなしたら ぴょん → かぞえる
+  void ch.el.offsetWidth; ch.el.classList.add('hop');
+  kzCount(ch);
+}
+function kzCount(ch){
+  ch.done=true; KZ.count++;
+  const k=KZ.count;
+  ch.el.querySelector('.num').textContent=k;
+  setTimeout(()=>ch.el.classList.add('done'),380);
+  const pop=document.createElement('div'); pop.className='pop'; pop.textContent=k;
+  pop.style.setProperty('--fs',Math.max(48,ch.s*.8)+'px'); pop.style.left=ch.x+'px'; pop.style.top=ch.y+'px';
+  kzEl.appendChild(pop); setTimeout(()=>pop.remove(),950);
+  tone([523,587,659,698,784,880,988,1047,1175,1319][(k-1)%10],0,.25,'triangle',.22);   // ドレミ…と上がっていく
+  try{speechSynthesis.cancel()}catch(e){}
+  utter(KAZU_YOMI[k-1]||String(k));                                                     // 「いち」「に」…
+  if(k===KZ.n){
+    won=true; clears.kz++; save('kzN',clears.kz);
+    setTimeout(()=>{
+      if(!KZ) return;
+      const t=document.createElement('div'); t.className='total'; t.textContent=KZ.n; kzEl.appendChild(t);
+      fanfare(); confetti(); updateTop();
+      sayName(`ぜんぶで ${KZ.n}こ`,'ja-JP',()=>{ kzT=setTimeout(()=>{ if(game==='kz') newRound() },700) });
+    },700);
+  }
+}
+
 /* ===== みち ===== */
 const roadSvg=$('#road');
 let R=null, md=null;
@@ -2719,6 +2831,8 @@ document.querySelectorAll('#gameSeg button').forEach(b=>b.addEventListener('clic
       const lv=fukuLevel(); clears.fuku=lv>=FUKU_LV.length?0:FUKU_LV[lv]; save('fukuN',clears.fuku); ac(); tick(); newRound();
     }else if(game==='sl'){
       const lv=slLevel(); clears.sl=lv>=SL_LV.length?0:SL_LV[lv]; save('slN',clears.sl); ac(); tick(); newRound();
+    }else if(game==='kz'){
+      const lv=kzLevel(); clears.kz=lv>=KZ_LV.length?0:KZ_LV[lv]; save('kzN',clears.kz); ac(); tick(); newRound();
     }
     return;
   }
