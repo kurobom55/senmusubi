@@ -149,6 +149,9 @@ body.kz .col,body.kz #countBtn,body.kz #modeSeg{display:none}
 #kz .ch.hop .bob{animation:kzhop .45s cubic-bezier(.2,1.6,.4,1)}
 @keyframes kzhop{0%{transform:scale(.82,.78)}40%{transform:translateY(-22%) scale(1.12)}100%{transform:none}}
 #kz .ch.done{pointer-events:none}
+#kz .ch:not(.done) .wig{animation:kzidle var(--wd,1.6s) ease-in-out infinite;animation-delay:var(--wdl,0s)}
+#kz .ch .wig{position:absolute;inset:0}
+@keyframes kzidle{25%{transform:rotate(6deg) translateY(-4%)}75%{transform:rotate(-6deg) translateY(2%)}}
 #kz .ch .rot{transition:filter .35s,opacity .35s}
 #kz .ch.done .rot{filter:grayscale(1);opacity:.35}
 #kz .ch .num{position:absolute;right:-6%;top:-6%;width:44%;height:44%;border-radius:50%;background:#fff;color:#ff595e;
@@ -1029,7 +1032,7 @@ function newRound(){
   tetEl.innerHTML=''; TT=null; td=null;
   fukuEl.innerHTML=''; fukuEl.className=''; FK=null; fd=null;
   slStop(); slEl.innerHTML=''; SL=null; sd=null;
-  clearTimeout(kzT); kzEl.innerHTML=''; KZ=null; kzp=null;
+  clearTimeout(kzT); kzStop(); kzEl.innerHTML=''; KZ=null; kzp=null;
   if(game==='kz'){
     leftCol.innerHTML=''; rightCol.innerHTML=''; roadSvg.innerHTML=''; R=null;
     dinoEl.className=''; dinoEl.innerHTML='';     // かぞえるは、つぎつぎ続けて遊ぶ（恐竜は出さない）
@@ -2487,10 +2490,32 @@ function kzRound(){
   KZ={lv,n,pic,count:0,chars:[]};
   for(let i=0;i<n;i++){
     const el=document.createElement('div'); el.className='ch';
-    el.innerHTML=`<div class="bob"><div class="rot" style="transform:rotate(${Math.floor(Math.random()*360)}deg)">${pic.svg}</div><div class="num"></div></div>`;
-    kzEl.appendChild(el); KZ.chars.push({el,done:false});
+    el.innerHTML=`<div class="bob"><div class="wig" style="--wd:${(1.2+Math.random()*.8).toFixed(2)}s;--wdl:${(-Math.random()*2).toFixed(2)}s"><div class="rot" style="transform:rotate(${Math.floor(Math.random()*360)}deg)">${pic.svg}</div></div><div class="num"></div></div>`;
+    kzEl.appendChild(el); KZ.chars.push({el,done:false,dir:Math.random()*Math.PI*2,pause:0,turn:0});
   }
   kzLayout(true);
+  kzStop(); let last=performance.now();
+  const loop=now=>{ if(!KZ) return; const dt=Math.min(.05,(now-last)/1000); last=now; kzStep(dt); kzRaf=requestAnimationFrame(loop) };
+  kzRaf=requestAnimationFrame(loop);
+}
+/* ★2から、ハエみたいに飛びまわる（押した瞬間は止まる＝つかまえた！） */
+const KZ_SPEED={1:0,2:.10,3:.24,4:.42};   // 1秒に、画面の短い辺の何倍すすむか
+let kzRaf=0;
+function kzStop(){if(kzRaf)cancelAnimationFrame(kzRaf);kzRaf=0}
+function kzStep(dt){
+  const sp=KZ_SPEED[KZ.lv]; if(!sp||won) return;
+  const W=board.clientWidth, H=board.clientHeight, v=Math.min(W,H)*sp;
+  KZ.chars.forEach(ch=>{
+    if(ch.done||(kzp&&kzp.ch===ch)) return;
+    if(ch.pause>0){ch.pause-=dt;return}
+    // くねくね：向きを少しずつ変える。★4はときどき急に曲がったり、止まったり
+    ch.turn+=(Math.random()-.5)*dt*(KZ.lv>=3?9:4); ch.turn*=.94; ch.dir+=ch.turn*dt*3;
+    if(KZ.lv>=4&&Math.random()<dt*.5){ if(Math.random()<.5) ch.pause=.4+Math.random()*.6; else ch.dir+=(Math.random()<.5?1:-1)*(1+Math.random()) }
+    let x=ch.x+Math.cos(ch.dir)*v*dt, y=ch.y+Math.sin(ch.dir)*v*dt, r=ch.s/2;
+    if(x<r){x=r;ch.dir=Math.PI-ch.dir} if(x>W-r){x=W-r;ch.dir=Math.PI-ch.dir}
+    if(y<r){y=r;ch.dir=-ch.dir} if(y>H-r){y=H-r;ch.dir=-ch.dir}
+    ch.x=x; ch.y=y; ch.el.style.left=x-r+'px'; ch.el.style.top=y-r+'px';
+  });
 }
 function kzLayout(fresh){
   if(!KZ) return;
@@ -2503,18 +2528,26 @@ function kzLayout(fresh){
     cells=shuffle(cells).slice(0,n);
     KZ.grid=best; KZ.cells=cells.map(([c,r])=>[c,r,Math.random()*.36-.18,Math.random()*.36-.18]);
   }
-  const g=KZ.grid, cw=W/g.c, rh=H/g.r, s=Math.min(cw,rh)*.62;
+  const g=KZ.grid, cw=W/g.c, rh=H/g.r, s=Math.min(cw,rh)*(KZ.lv>=3?.56:.62);
   KZ.chars.forEach((ch,i)=>{
-    const [c,r,jx,jy]=KZ.cells[i], x=cw*(c+.5+jx*(1-s/cw)), y=rh*(r+.5+jy*(1-s/rh));
+    let x,y;
+    if(fresh||ch.x==null){const [c,r,jx,jy]=KZ.cells[i]; x=cw*(c+.5+jx*(1-s/cw)); y=rh*(r+.5+jy*(1-s/rh))}
+    else{x=Math.max(s/2,Math.min(W-s/2,ch.x)); y=Math.max(s/2,Math.min(H-s/2,ch.y))}
     Object.assign(ch.el.style,{left:x-s/2+'px',top:y-s/2+'px',width:s+'px',height:s+'px'});
     ch.el.style.setProperty('--s',s+'px'); ch.x=x; ch.y=y; ch.s=s;
   });
 }
 function kzDown(e){
-  const el=e.target.closest('#kz .ch'); if(!KZ||!el||won||kzp) return;
-  const ch=KZ.chars.find(q=>q.el===el); if(!ch||ch.done) return;
+  if(!KZ||won||kzp) return;
+  const el=e.target.closest('#kz .ch');
+  let ch=el?KZ.chars.find(q=>q.el===el):null;
+  if(!ch||ch.done){   // すこし外れても、指のちかくにいる子をかぞえる
+    const q=lp(e); let bd=1e9; ch=null;
+    KZ.chars.forEach(c=>{if(c.done)return;const d=Math.hypot(c.x-q.x,c.y-q.y);if(d<c.s*.85&&d<bd){bd=d;ch=c}});
+    if(!ch) return;
+  }
   e.preventDefault(); ac();
-  kzp={ch,id:e.pointerId}; el.classList.remove('hop'); el.classList.add('press');   // おすと むにゅっ
+  kzp={ch,id:e.pointerId}; ch.el.classList.remove('hop'); ch.el.classList.add('press');   // おすと むにゅっ
   tone(330,0,.08,'sine',.12,260);
 }
 function kzMove(e){}
